@@ -1,6 +1,7 @@
 package com.xingchen.wms.common.exception;
 
 import cn.dev33.satoken.exception.NotLoginException;
+import cn.dev33.satoken.exception.NotRoleException;
 import com.xingchen.wms.common.result.R;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
@@ -35,6 +36,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NotLoginException.class)
     public R<Void> handleNotLogin(NotLoginException e) {
         return R.fail(R.CODE_UNAUTHORIZED, "未登录或登录已过期，请重新登录");
+    }
+
+    @ExceptionHandler(NotRoleException.class)
+    public R<Void> handleNotRole(NotRoleException e) {
+        log.warn("权限不足: {}", e.getMessage());
+        return R.fail(403, "无权限访问，该操作需要管理员角色");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

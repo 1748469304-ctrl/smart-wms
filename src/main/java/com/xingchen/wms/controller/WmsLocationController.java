@@ -1,5 +1,6 @@
 package com.xingchen.wms.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.xingchen.wms.common.result.R;
 import com.xingchen.wms.dto.LocationQueryDTO;
@@ -47,6 +48,7 @@ public class WmsLocationController {
     }
 
     @Operation(summary = "新增库位")
+    @SaCheckRole("ADMIN")
     @PostMapping
     public R<Void> add(@Valid @RequestBody WmsLocation location) {
         location.setId(null);
@@ -55,6 +57,7 @@ public class WmsLocationController {
     }
 
     @Operation(summary = "修改库位")
+    @SaCheckRole("ADMIN")
     @PutMapping
     public R<Void> update(@Valid @RequestBody WmsLocation location) {
         locationService.updateLocation(location);
@@ -62,6 +65,7 @@ public class WmsLocationController {
     }
 
     @Operation(summary = "启用/停用库位")
+    @SaCheckRole("ADMIN")
     @PutMapping("/{id}/status/{status}")
     public R<Void> changeStatus(@PathVariable Long id, @PathVariable Integer status) {
         locationService.changeStatus(id, status);
@@ -69,6 +73,7 @@ public class WmsLocationController {
     }
 
     @Operation(summary = "删除库位")
+    @SaCheckRole("ADMIN")
     @DeleteMapping("/{id}")
     public R<Void> delete(@PathVariable Long id) {
         locationService.removeById(id);
