@@ -6,16 +6,32 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.xingchen.wms.common.exception.BizException;
 import com.xingchen.wms.dto.SkuQueryDTO;
+import com.xingchen.wms.entity.WmsInboundDetail;
+import com.xingchen.wms.entity.WmsInventory;
+import com.xingchen.wms.entity.WmsOutboundDetail;
 import com.xingchen.wms.entity.WmsSku;
+import com.xingchen.wms.entity.WmsStockRecord;
+import com.xingchen.wms.mapper.WmsInboundDetailMapper;
+import com.xingchen.wms.mapper.WmsInventoryMapper;
+import com.xingchen.wms.mapper.WmsOutboundDetailMapper;
 import com.xingchen.wms.mapper.WmsSkuMapper;
+import com.xingchen.wms.mapper.WmsStockRecordMapper;
 import com.xingchen.wms.service.WmsSkuService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.io.Serializable;
 import java.util.List;
 
 @Service
+@RequiredArgsConstructor
 public class WmsSkuServiceImpl extends ServiceImpl<WmsSkuMapper, WmsSku> implements WmsSkuService {
+
+    private final WmsInventoryMapper inventoryMapper;
+    private final WmsStockRecordMapper stockRecordMapper;
+    private final WmsInboundDetailMapper inboundDetailMapper;
+    private final WmsOutboundDetailMapper outboundDetailMapper;
 
     @Override
     public IPage<WmsSku> pageQuery(SkuQueryDTO q) {
@@ -46,6 +62,9 @@ public class WmsSkuServiceImpl extends ServiceImpl<WmsSkuMapper, WmsSku> impleme
 
     @Override
     public void updateSku(WmsSku sku) {
+        if (sku.getId() == null || getById(sku.getId()) == null) {
+            throw new BizException("商品不存在，无法修改");
+        }
         long count = lambdaQuery()
                 .eq(WmsSku::getSkuCode, sku.getSkuCode())
                 .ne(WmsSku::getId, sku.getId())
@@ -58,11 +77,35 @@ public class WmsSkuServiceImpl extends ServiceImpl<WmsSkuMapper, WmsSku> impleme
 
     @Override
     public void changeStatus(Long id, Integer status) {
+        if (status == null || (status != 0 && status != 1)) {
+            throw new BizException("状态值非法，只允许 0(停用) 或 1(启用)");
+        }
         WmsSku sku = getById(id);
         if (sku == null) {
             throw new BizException("商品不存在");
         }
         sku.setStatus(status);
         updateById(sku);
+    }
+
+    /**
+     * 被库存、流水或出入库单据引用的商品禁止删除，避免台账断链与界面空字段；
+     * 不再使用的商品应做停用处理。
+     */
+    @Override
+    public boolean removeById(Serializable id) {
+        long skuId = Long.parseLong(id.toString());
+        long refCount = inventoryMapper.selectCount(
+                        new LambdaQueryWrapper<WmsInventory>().eq(WmsInventory::getSkuId, skuId))
+                + stockRecordMapper.selectCount(
+                        new LambdaQueryWrapper<WmsStockRecord>().eq(WmsStockRecord::getSkuId, skuId))
+                + inboundDetailMapper.selectCount(
+                        new LambdaQueryWrapper<WmsInboundDetail>().eq(WmsInboundDetail::getSkuId, skuId))
+                + outboundDetailMapper.selectCount(
+                        new LambdaQueryWrapper<WmsOutboundDetail>().eq(WmsOutboundDetail::getSkuId, skuId));
+        if (refCount > 0) {
+            throw new BizException("该商品已存在库存、流水或出入库单据，不能删除；如不再使用请停用");
+        }
+        return super.removeById(id);
     }
 }
