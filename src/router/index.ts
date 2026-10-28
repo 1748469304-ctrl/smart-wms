@@ -47,6 +47,12 @@ const routes: RouteRecordRaw[] = [
         name: 'Inventory',
         component: () => import('@/views/inventory/InventoryView.vue'),
         meta: { title: '库存管理', icon: 'InboxOutlined' }
+      },
+      {
+        path: 'ai/chat',
+        name: 'AiChat',
+        component: () => import('@/views/ai/ChatView.vue'),
+        meta: { title: 'AI 助手', icon: 'RobotOutlined' }
       }
     ]
   },

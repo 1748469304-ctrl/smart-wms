@@ -52,10 +52,11 @@ import {
   ContainerOutlined,
   ImportOutlined,
   ExportOutlined,
-  InboxOutlined
+  InboxOutlined,
+  RobotOutlined
 } from '@ant-design/icons-vue'
 import { useUserStore } from '@/store/user'
-import { Modal } from 'ant-design-vue'
+import {Modal} from 'ant-design-vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -68,7 +69,8 @@ const iconMap: Record<string, any> = {
   ContainerOutlined,
   ImportOutlined,
   ExportOutlined,
-  InboxOutlined
+  InboxOutlined,
+  RobotOutlined
 }
 
 const menuItems = computed(() =>
