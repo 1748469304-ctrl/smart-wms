@@ -35,6 +35,11 @@
             <span v-if="m.role === 'assistant' && m.loading" class="loading-dots">
               <a-spin size="small" /> 正在思考并查询库存…
             </span>
+            <div
+              v-else-if="m.role === 'assistant'"
+              class="bubble-text markdown-body"
+              v-html="renderMd(m.content)"
+            ></div>
             <span v-else class="bubble-text">{{ m.content }}</span>
           </div>
           <a-avatar v-if="m.role === 'user'" style="background-color: #52c41a">我</a-avatar>
@@ -59,7 +64,17 @@
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { RobotOutlined } from '@ant-design/icons-vue'
 import { Space } from 'ant-design-vue'
+import { marked } from 'marked'
 import { chat, type ChatHistoryMessage } from '@/api/ai'
+
+// 先转义原始 HTML 再渲染 Markdown，防止模型输出中的标签被注入执行
+function renderMd(text: string): string {
+  const escaped = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+  return marked.parse(escaped, { async: false }) as string
+}
 
 interface UIMessage extends ChatHistoryMessage {
   loading?: boolean
@@ -192,6 +207,36 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+.markdown-body :deep(p) {
+  margin: 0 0 8px;
+}
+.markdown-body :deep(p:last-child) {
+  margin-bottom: 0;
+}
+.markdown-body :deep(ul),
+.markdown-body :deep(ol) {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+.markdown-body :deep(table) {
+  border-collapse: collapse;
+  margin: 8px 0;
+  width: 100%;
+}
+.markdown-body :deep(th),
+.markdown-body :deep(td) {
+  border: 1px solid #d9d9d9;
+  padding: 6px 10px;
+  text-align: left;
+}
+.markdown-body :deep(th) {
+  background: #fafafa;
+}
+.markdown-body :deep(code) {
+  background: #f5f5f5;
+  padding: 1px 5px;
+  border-radius: 4px;
 }
 .input-bar {
   margin-top: 12px;
