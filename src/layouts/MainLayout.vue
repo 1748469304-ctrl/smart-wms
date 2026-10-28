@@ -46,7 +46,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { DashboardOutlined } from '@ant-design/icons-vue'
+import {
+  DashboardOutlined,
+  ShoppingOutlined,
+  ContainerOutlined
+} from '@ant-design/icons-vue'
 import { useUserStore } from '@/store/user'
 import { Modal } from 'ant-design-vue'
 
@@ -55,7 +59,7 @@ const router = useRouter()
 const userStore = useUserStore()
 const collapsed = ref(false)
 
-const iconMap: Record<string, any> = { DashboardOutlined }
+const iconMap: Record<string, any> = { DashboardOutlined, ShoppingOutlined, ContainerOutlined }
 
 const menuItems = computed(() =>
   router.options.routes

@@ -17,6 +17,18 @@ const routes: RouteRecordRaw[] = [
         name: 'Dashboard',
         component: () => import('@/views/dashboard/DashboardView.vue'),
         meta: { title: '工作台', icon: 'DashboardOutlined' }
+      },
+      {
+        path: 'master/sku',
+        name: 'Sku',
+        component: () => import('@/views/master/SkuView.vue'),
+        meta: { title: '商品主档', icon: 'ShoppingOutlined' }
+      },
+      {
+        path: 'master/location',
+        name: 'Location',
+        component: () => import('@/views/master/LocationView.vue'),
+        meta: { title: '库位主档', icon: 'ContainerOutlined' }
       }
     ]
   },
