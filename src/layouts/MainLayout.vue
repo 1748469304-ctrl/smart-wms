@@ -49,7 +49,8 @@ import { useRoute, useRouter } from 'vue-router'
 import {
   DashboardOutlined,
   ShoppingOutlined,
-  ContainerOutlined
+  ContainerOutlined,
+  ImportOutlined
 } from '@ant-design/icons-vue'
 import { useUserStore } from '@/store/user'
 import { Modal } from 'ant-design-vue'
@@ -59,7 +60,12 @@ const router = useRouter()
 const userStore = useUserStore()
 const collapsed = ref(false)
 
-const iconMap: Record<string, any> = { DashboardOutlined, ShoppingOutlined, ContainerOutlined }
+const iconMap: Record<string, any> = {
+  DashboardOutlined,
+  ShoppingOutlined,
+  ContainerOutlined,
+  ImportOutlined
+}
 
 const menuItems = computed(() =>
   router.options.routes

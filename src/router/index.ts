@@ -29,6 +29,12 @@ const routes: RouteRecordRaw[] = [
         name: 'Location',
         component: () => import('@/views/master/LocationView.vue'),
         meta: { title: '库位主档', icon: 'ContainerOutlined' }
+      },
+      {
+        path: 'inbound',
+        name: 'Inbound',
+        component: () => import('@/views/inbound/InboundView.vue'),
+        meta: { title: '入库管理', icon: 'ImportOutlined' }
       }
     ]
   },
