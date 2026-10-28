@@ -1,0 +1,47 @@
+# ============================================================
+# AI星辰WMS 一键基础设施（MVP 仅 MySQL 一个中间件）
+# 首次启动会自动按 01-schema -> 02-data 顺序初始化建表与演示数据
+# 用法：docker compose up -d
+# ============================================================
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: xingchen-wms-mysql
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      TZ: Asia/Shanghai
+    command:
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_general_ci
+      --default-authentication-plugin=caching_sha2_password
+    volumes:
+      - wms-mysql-data:/var/lib/mysql
+      # 容器内按文件名字典序执行，01 建库建表、02 播种演示数据
+      - ./xingchen-wms-backend/src/main/resources/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./xingchen-wms-backend/src/main/resources/sql/data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ------------------------------------------------------------
+  # 以下为二期演进预留：MVP 未使用 Redis，取消注释并在应用 yml 增加
+  # spring.cache/redisson 配置后即可启用（论文「系统演进」素材）
+  # ------------------------------------------------------------
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: xingchen-wms-redis
+  #   restart: unless-stopped
+  #   ports:
+  #     - "6379:6379"
+  #   command: redis-server --appendonly yes
+  #   volumes:
+  #     - wms-redis-data:/data
+
+volumes:
+  wms-mysql-data:
+  # wms-redis-data:
