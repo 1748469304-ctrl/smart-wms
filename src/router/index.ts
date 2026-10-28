@@ -35,6 +35,18 @@ const routes: RouteRecordRaw[] = [
         name: 'Inbound',
         component: () => import('@/views/inbound/InboundView.vue'),
         meta: { title: '入库管理', icon: 'ImportOutlined' }
+      },
+      {
+        path: 'outbound',
+        name: 'Outbound',
+        component: () => import('@/views/outbound/OutboundView.vue'),
+        meta: { title: '出库管理', icon: 'ExportOutlined' }
+      },
+      {
+        path: 'inventory',
+        name: 'Inventory',
+        component: () => import('@/views/inventory/InventoryView.vue'),
+        meta: { title: '库存管理', icon: 'InboxOutlined' }
       }
     ]
   },

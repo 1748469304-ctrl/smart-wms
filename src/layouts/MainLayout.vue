@@ -50,7 +50,9 @@ import {
   DashboardOutlined,
   ShoppingOutlined,
   ContainerOutlined,
-  ImportOutlined
+  ImportOutlined,
+  ExportOutlined,
+  InboxOutlined
 } from '@ant-design/icons-vue'
 import { useUserStore } from '@/store/user'
 import { Modal } from 'ant-design-vue'
@@ -64,7 +66,9 @@ const iconMap: Record<string, any> = {
   DashboardOutlined,
   ShoppingOutlined,
   ContainerOutlined,
-  ImportOutlined
+  ImportOutlined,
+  ExportOutlined,
+  InboxOutlined
 }
 
 const menuItems = computed(() =>
