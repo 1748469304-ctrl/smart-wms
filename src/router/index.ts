@@ -16,43 +16,49 @@ const routes: RouteRecordRaw[] = [
         path: 'dashboard',
         name: 'Dashboard',
         component: () => import('@/views/dashboard/DashboardView.vue'),
-        meta: { title: '工作台', icon: 'DashboardOutlined' }
+        meta: { title: '工作台', icon: 'DashboardOutlined', roles: ['ADMIN', 'KEEPER'] }
       },
       {
         path: 'master/sku',
         name: 'Sku',
         component: () => import('@/views/master/SkuView.vue'),
-        meta: { title: '商品主档', icon: 'ShoppingOutlined' }
+        meta: { title: '商品主档', icon: 'ShoppingOutlined', roles: ['ADMIN'] }
       },
       {
         path: 'master/location',
         name: 'Location',
         component: () => import('@/views/master/LocationView.vue'),
-        meta: { title: '库位主档', icon: 'ContainerOutlined' }
+        meta: { title: '库位主档', icon: 'ContainerOutlined', roles: ['ADMIN'] }
       },
       {
         path: 'inbound',
         name: 'Inbound',
         component: () => import('@/views/inbound/InboundView.vue'),
-        meta: { title: '入库管理', icon: 'ImportOutlined' }
+        meta: { title: '入库管理', icon: 'ImportOutlined', roles: ['ADMIN', 'KEEPER'] }
       },
       {
         path: 'outbound',
         name: 'Outbound',
         component: () => import('@/views/outbound/OutboundView.vue'),
-        meta: { title: '出库管理', icon: 'ExportOutlined' }
+        meta: { title: '出库管理', icon: 'ExportOutlined', roles: ['ADMIN', 'KEEPER'] }
       },
       {
         path: 'inventory',
         name: 'Inventory',
         component: () => import('@/views/inventory/InventoryView.vue'),
-        meta: { title: '库存管理', icon: 'InboxOutlined' }
+        meta: { title: '库存管理', icon: 'InboxOutlined', roles: ['ADMIN', 'KEEPER'] }
       },
       {
         path: 'ai/chat',
         name: 'AiChat',
         component: () => import('@/views/ai/ChatView.vue'),
-        meta: { title: 'AI 助手', icon: 'RobotOutlined' }
+        meta: { title: 'AI 助手', icon: 'RobotOutlined', roles: ['ADMIN', 'KEEPER'] }
+      },
+      {
+        path: 'system/user',
+        name: 'User',
+        component: () => import('@/views/system/UserView.vue'),
+        meta: { title: '用户管理', icon: 'UserOutlined', roles: ['ADMIN'] }
       }
     ]
   },
@@ -64,15 +70,36 @@ const router = createRouter({
   routes
 })
 
+function currentRole(): string | null {
+  try {
+    const raw = localStorage.getItem('wms_user')
+    if (!raw) return null
+    const user = JSON.parse(raw)
+    return user?.role || null
+  } catch {
+    return null
+  }
+}
+
 router.beforeEach((to, _from, next) => {
-  const token = localStorage.getItem('wms_token')
   if (to.meta.public) {
     next()
-  } else if (!token) {
-    next('/login')
-  } else {
-    next()
+    return
   }
+  const token = localStorage.getItem('wms_token')
+  if (!token) {
+    next('/login')
+    return
+  }
+  const roles = to.meta.roles as string[] | undefined
+  if (roles && roles.length > 0) {
+    const role = currentRole()
+    if (!role || !roles.includes(role)) {
+      next('/dashboard')
+      return
+    }
+  }
+  next()
 })
 
 export default router

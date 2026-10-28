@@ -1,5 +1,12 @@
 <template>
   <div class="dashboard">
+    <a-alert
+      class="greeting"
+      :type="isAdmin ? 'info' : 'success'"
+      :show-icon="false"
+      :message="greeting"
+    />
+
     <a-row :gutter="16">
       <a-col :xs="12" :sm="8" :md="6" v-for="card in cards" :key="card.title">
         <a-card class="stat-card" :bordered="false">
@@ -57,19 +64,42 @@ import {
   ExportOutlined
 } from '@ant-design/icons-vue'
 import { getStats, type DashboardStats } from '@/api/dashboard'
+import { useUserStore } from '@/store/user'
 
+const userStore = useUserStore()
 const router = useRouter()
 const stats = ref<DashboardStats | null>(null)
 const chartRef = ref<HTMLElement | null>(null)
 let chart: echarts.ECharts | null = null
 
-const cards = computed(() => [
-  { title: '商品档案数', value: stats.value?.skuCount ?? 0, icon: ShoppingOutlined, color: '#1677ff' },
-  { title: '库位数量', value: stats.value?.locationCount ?? 0, icon: ContainerOutlined, color: '#722ed1' },
-  { title: '在库总件数', value: stats.value?.totalStock ?? 0, icon: InboxOutlined, color: '#13c2c2' },
-  { title: '今日入库单', value: stats.value?.todayInbound ?? 0, icon: ImportOutlined, color: '#52c41a' },
-  { title: '今日出库单', value: stats.value?.todayOutbound ?? 0, icon: ExportOutlined, color: '#fa8c16' }
-])
+const isAdmin = computed(() => userStore.userInfo?.role === 'ADMIN')
+const greeting = computed(() =>
+  isAdmin.value
+    ? `${userStore.userInfo?.realName || '管理员'}，欢迎回来，这里是系统管理总览。`
+    : `${userStore.userInfo?.realName || '仓管员'}，欢迎回来，开始今天的仓储作业吧。`
+)
+
+// 管理员视角：主档/全库规模；仓管员视角：聚焦今日单据与待办作业
+const cards = computed(() => {
+  if (!stats.value) return []
+  const s = stats.value
+  if (isAdmin.value) {
+    return [
+      { title: '商品档案数', value: s.skuCount ?? 0, icon: ShoppingOutlined, color: '#1677ff' },
+      { title: '库位数量', value: s.locationCount ?? 0, icon: ContainerOutlined, color: '#722ed1' },
+      { title: '在库总件数', value: s.totalStock ?? 0, icon: InboxOutlined, color: '#13c2c2' },
+      { title: '今日入库单', value: s.todayInbound ?? 0, icon: ImportOutlined, color: '#52c41a' },
+      { title: '今日出库单', value: s.todayOutbound ?? 0, icon: ExportOutlined, color: '#fa8c16' }
+    ]
+  }
+  return [
+    { title: '今日入库单', value: s.todayInbound ?? 0, icon: ImportOutlined, color: '#52c41a' },
+    { title: '今日出库单', value: s.todayOutbound ?? 0, icon: ExportOutlined, color: '#fa8c16' },
+    { title: '待收货入库单', value: s.pendingInbound ?? 0, icon: ImportOutlined, color: '#13c2c2' },
+    { title: '待发货出库单', value: s.pendingOutbound ?? 0, icon: ExportOutlined, color: '#fa541c' },
+    { title: '在库总件数', value: s.totalStock ?? 0, icon: InboxOutlined, color: '#1677ff' }
+  ]
+})
 
 const todos = computed(() => {
   if (!stats.value) return []
@@ -129,6 +159,9 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.greeting {
+  margin-bottom: 16px;
+}
 .stat-card {
   margin-bottom: 16px;
 }

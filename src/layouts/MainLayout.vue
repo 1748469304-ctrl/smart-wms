@@ -1,9 +1,16 @@
 <template>
   <a-layout class="main-layout">
-    <a-layout-sider v-model:collapsed="collapsed" collapsible width="220" theme="dark">
-      <div class="logo">
-        <span v-if="!collapsed">AI星辰WMS</span>
-        <span v-else>WMS</span>
+    <a-layout-sider
+      v-model:collapsed="collapsed"
+      collapsible
+      width="220"
+      theme="dark"
+      :style="{ background: siderBg }"
+      :class="{ 'sider-keeper': !isAdmin }"
+    >
+      <div class="logo" :class="roleClass">
+        <span v-if="!collapsed">{{ brandText }}</span>
+        <span v-else>{{ brandShort }}</span>
       </div>
       <a-menu
         theme="dark"
@@ -23,7 +30,8 @@
         <div class="header-title">{{ currentTitle }}</div>
         <a-dropdown>
           <span class="user-area">
-            <a-avatar style="background-color: #1677ff">{{ avatarText }}</a-avatar>
+            <a-tag :color="roleColor" class="role-tag">{{ roleText }}</a-tag>
+            <a-avatar :style="{ backgroundColor: roleColor }">{{ avatarText }}</a-avatar>
             <span class="user-name">{{ userStore.userInfo?.realName || '用户' }}</span>
           </span>
           <template #overlay>
@@ -53,10 +61,11 @@ import {
   ImportOutlined,
   ExportOutlined,
   InboxOutlined,
-  RobotOutlined
+  RobotOutlined,
+  UserOutlined
 } from '@ant-design/icons-vue'
 import { useUserStore } from '@/store/user'
-import {Modal} from 'ant-design-vue'
+import { Modal } from 'ant-design-vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -70,20 +79,34 @@ const iconMap: Record<string, any> = {
   ImportOutlined,
   ExportOutlined,
   InboxOutlined,
-  RobotOutlined
+  RobotOutlined,
+  UserOutlined
 }
+
+const isAdmin = computed(() => userStore.userInfo?.role === 'ADMIN')
+const roleClass = computed(() => (isAdmin.value ? 'role-admin' : 'role-keeper'))
+// 双角色视觉差异：管理员深蓝（#001529）、仓管员深绿（#004d40）
+const siderBg = computed(() => (isAdmin.value ? '#001529' : '#004d40'))
+const roleColor = computed(() => (isAdmin.value ? 'blue' : 'green'))
+const roleText = computed(() => (isAdmin.value ? '系统管理员' : '仓管员'))
+const brandText = computed(() => (isAdmin.value ? 'AI星辰WMS 管理端' : 'AI星辰WMS 仓管端'))
+const brandShort = computed(() => (isAdmin.value ? '管理' : '仓管'))
 
 const menuItems = computed(() =>
   router.options.routes
     .flatMap((r) => r.children || [])
     .filter((r) => r.meta?.title)
+    .filter((r) => {
+      const roles = r.meta?.roles as string[] | undefined
+      if (!roles || roles.length === 0) return true
+      return roles.includes(userStore.userInfo?.role || '')
+    })
     .map((r) => ({ path: '/' + r.path, title: r.meta!.title as string, icon: r.meta!.icon as string }))
 )
 
 const selectedKeys = computed(() => [route.path])
 const currentTitle = computed(() => (route.meta.title as string) || '')
 const avatarText = computed(() => userStore.userInfo?.realName?.charAt(0) || '用')
-const roleText = computed(() => (userStore.userInfo?.role === 'ADMIN' ? '系统管理员' : '仓管员'))
 
 function onMenuClick({ key }: { key: string }) {
   router.push(key)
@@ -109,10 +132,22 @@ function handleLogout() {
   line-height: 56px;
   text-align: center;
   color: #fff;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: 1px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.1);
+}
+.role-admin {
+  background: linear-gradient(135deg, #1677ff, #001529);
+}
+.role-keeper {
+  background: linear-gradient(135deg, #13c2c2, #004d40);
+}
+/* 仓管端侧边栏整体替换为深绿主题 */
+.main-layout :deep(.sider-keeper),
+.main-layout :deep(.sider-keeper .ant-menu-dark),
+.main-layout :deep(.sider-keeper .ant-menu-dark .ant-menu-item:hover) {
+  background: #004d40;
 }
 .header {
   background: #fff;
@@ -131,6 +166,9 @@ function handleLogout() {
   align-items: center;
   gap: 8px;
   cursor: pointer;
+}
+.role-tag {
+  margin-inline-end: 0;
 }
 .user-name {
   font-size: 14px;
