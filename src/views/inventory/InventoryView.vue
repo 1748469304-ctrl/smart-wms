@@ -11,6 +11,9 @@
             <a-input v-model:value="invQuery.locationCode" placeholder="库位编码" allow-clear @pressEnter="loadInventory(1)" />
           </a-form-item>
           <a-form-item>
+            <a-checkbox v-model:checked="invQuery.lowStockOnly" @change="loadInventory(1)">仅看低库存</a-checkbox>
+          </a-form-item>
+          <a-form-item>
             <a-space>
               <a-button type="primary" @click="loadInventory(1)">查询</a-button>
               <a-button @click="resetInventory">重置</a-button>
@@ -24,11 +27,19 @@
           :data-source="invData"
           :loading="invLoading"
           :pagination="invPagination"
+          :scroll="{ x: 'max-content' }"
           @change="onInvTableChange"
         >
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'quantity'">
-              <a-tag :color="record.quantity > 0 ? 'blue' : 'red'">{{ record.quantity }} {{ record.unit || '' }}</a-tag>
+              <a-space :size="6">
+                <a-tag :color="record.quantity > 0 ? 'blue' : 'red'">{{ record.quantity }} {{ record.unit || '' }}</a-tag>
+                <a-tag v-if="record.lowStock" color="red">低库存</a-tag>
+                <a-tag v-else-if="record.safetyStock && record.safetyStock > 0" color="green">安全</a-tag>
+              </a-space>
+            </template>
+            <template v-else-if="column.key === 'safetyStock'">
+              {{ record.safetyStock ?? 0 }}
             </template>
           </template>
         </a-table>
@@ -38,9 +49,10 @@
       <a-tab-pane key="record" tab="库存流水">
         <a-form layout="inline" :model="recQuery" style="margin-bottom: 16px">
           <a-form-item label="类型">
-            <a-select v-model:value="recQuery.bizType" placeholder="全部" allow-clear style="width: 110px">
+            <a-select v-model:value="recQuery.bizType" placeholder="全部" allow-clear style="width: 120px" @change="loadRecords(1)">
               <a-select-option value="IN">入库</a-select-option>
               <a-select-option value="OUT">出库</a-select-option>
+              <a-select-option value="PD">盘点</a-select-option>
             </a-select>
           </a-form-item>
           <a-form-item label="商品">
@@ -63,12 +75,13 @@
           :data-source="recData"
           :loading="recLoading"
           :pagination="recPagination"
+          :scroll="{ x: 'max-content' }"
           @change="onRecTableChange"
         >
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'bizType'">
-              <a-tag :color="record.bizType === 'IN' ? 'green' : 'orange'">
-                {{ record.bizType === 'IN' ? '入库' : '出库' }}
+              <a-tag :color="record.bizType === 'IN' ? 'green' : record.bizType === 'OUT' ? 'orange' : 'purple'">
+                {{ record.bizType === 'IN' ? '入库' : record.bizType === 'OUT' ? '出库' : '盘点' }}
               </a-tag>
             </template>
             <template v-else-if="column.key === 'changeQty'">
@@ -98,7 +111,7 @@ const activeTab = ref('inventory')
 // ---------- 实时库存 ----------
 const invLoading = ref(false)
 const invData = ref<InventoryItem[]>([])
-const invQuery = reactive({ pageNum: 1, pageSize: 10, skuKeyword: '', locationCode: '' })
+const invQuery = reactive({ pageNum: 1, pageSize: 10, skuKeyword: '', locationCode: '', lowStockOnly: false })
 const invPagination = ref<TablePaginationConfig>({
   current: 1,
   pageSize: 10,
@@ -110,7 +123,8 @@ const invColumns = [
   { title: '商品编码', dataIndex: 'skuCode', key: 'skuCode' },
   { title: '商品名称', dataIndex: 'skuName', key: 'skuName' },
   { title: '库位', dataIndex: 'locationCode', key: 'locationCode' },
-  { title: '当前库存', dataIndex: 'quantity', key: 'quantity', width: 130 },
+  { title: '当前库存', dataIndex: 'quantity', key: 'quantity', width: 160 },
+  { title: '安全库存', dataIndex: 'safetyStock', key: 'safetyStock', width: 90 },
   { title: '乐观锁版本', dataIndex: 'version', key: 'version', width: 110 },
   { title: '更新时间', dataIndex: 'updateTime', key: 'updateTime', width: 180 }
 ]
@@ -130,6 +144,7 @@ async function loadInventory(pageNum?: number) {
 function resetInventory() {
   invQuery.skuKeyword = ''
   invQuery.locationCode = ''
+  invQuery.lowStockOnly = false
   loadInventory(1)
 }
 
@@ -156,6 +171,7 @@ const recColumns = [
   { title: '时间', dataIndex: 'createTime', key: 'createTime', width: 180 },
   { title: '类型', dataIndex: 'bizType', key: 'bizType', width: 90 },
   { title: '来源单号', dataIndex: 'orderNo', key: 'orderNo' },
+  { title: '商品编码', dataIndex: 'skuCode', key: 'skuCode', width: 110 },
   { title: '商品', dataIndex: 'skuName', key: 'skuName' },
   { title: '库位', dataIndex: 'locationCode', key: 'locationCode', width: 110 },
   { title: '变动', dataIndex: 'changeQty', key: 'changeQty', width: 90 },
@@ -191,6 +207,10 @@ function onRecTableChange(pag: TablePaginationConfig) {
 function onTabChange(key: string) {
   if (key === 'record' && recData.value.length === 0) {
     loadRecords(1)
+  }
+  // 切回实时库存时刷新，避免期间发生出入库/盘点后仍显示旧数据
+  if (key === 'inventory') {
+    loadInventory()
   }
 }
 
