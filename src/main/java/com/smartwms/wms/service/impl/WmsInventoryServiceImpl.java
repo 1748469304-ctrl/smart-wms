@@ -67,7 +67,44 @@ public class WmsInventoryServiceImpl extends ServiceImpl<WmsInventoryMapper, Wms
         wrapper.orderByDesc(WmsInventory::getUpdateTime);
 
         IPage<WmsInventory> page = page(new Page<>(q.getPageNum(), q.getPageSize()), wrapper);
+        boolean lowOnly = Boolean.TRUE.equals(q.getLowStockOnly());
+
+        // 仅看低库存时：并入"无库存行"的零库存商品（合计数量为 0，但库存表中无有效行），
+        // 否则这类商品在实时库存列表中永远不可见，零库存预警会被漏掉。
+        List<InventoryVO> virtualZeroRows = List.of();
+        if (lowOnly && page.getCurrent() == 1) {
+            List<Long> lowSkuIds = baseMapper.selectLowStockSkuIds();
+            List<Long> withRowSkuIds = page.getRecords().stream()
+                    .map(WmsInventory::getSkuId).distinct().toList();
+            LambdaQueryWrapper<WmsSku> zw = new LambdaQueryWrapper<WmsSku>().in(WmsSku::getId, lowSkuIds);
+            if (!withRowSkuIds.isEmpty()) {
+                zw.notIn(WmsSku::getId, withRowSkuIds);
+            }
+            virtualZeroRows = skuMapper.selectList(zw).stream().map(s -> {
+                InventoryVO vo = new InventoryVO();
+                vo.setId(-s.getId()); // 虚拟行使用唯一负 id，避免与库存行主键冲突
+                vo.setSkuId(s.getId());
+                vo.setSkuCode(s.getSkuCode());
+                vo.setSkuName(s.getSkuName());
+                vo.setUnit(s.getUnit());
+                vo.setSafetyStock(s.getSafetyStock());
+                vo.setQuantity(0);
+                vo.setLowStock(true);
+                return vo;
+            }).toList();
+            if (!virtualZeroRows.isEmpty()) {
+                page.setTotal(page.getTotal() + virtualZeroRows.size());
+            }
+        }
+
+        // 库存行记录为空：普通查询无数据，或低库存商品全部为"无库存行"零库存（由虚拟行承接）。
+        // 此时不能继续执行 selectBatchIds(空)，否则生成 IN () 导致 SQL 语法错误。
         if (page.getRecords().isEmpty()) {
+            if (lowOnly) {
+                Page<InventoryVO> zeroPage = new Page<>(q.getPageNum(), q.getPageSize(), page.getTotal());
+                zeroPage.setRecords(virtualZeroRows);
+                return zeroPage;
+            }
             return new Page<>(q.getPageNum(), q.getPageSize(), 0);
         }
 
@@ -85,7 +122,7 @@ public class WmsInventoryServiceImpl extends ServiceImpl<WmsInventoryMapper, Wms
                 .stream().collect(Collectors.groupingBy(WmsInventory::getSkuId,
                         Collectors.summingInt(i -> i.getQuantity() == null ? 0 : i.getQuantity())));
 
-        return page.convert(inv -> {
+        IPage<InventoryVO> result = page.convert(inv -> {
             InventoryVO vo = new InventoryVO();
             vo.setId(inv.getId());
             vo.setSkuId(inv.getSkuId());
@@ -109,6 +146,14 @@ public class WmsInventoryServiceImpl extends ServiceImpl<WmsInventoryMapper, Wms
             }
             return vo;
         });
+
+        // 零库存（无库存行）商品置于列表顶部，保证预警可见
+        if (!virtualZeroRows.isEmpty()) {
+            List<InventoryVO> records = new java.util.ArrayList<>(virtualZeroRows);
+            records.addAll(result.getRecords());
+            result.setRecords(records);
+        }
+        return result;
     }
 
     @Override

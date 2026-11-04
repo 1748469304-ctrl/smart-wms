@@ -71,16 +71,16 @@ public interface WmsInventoryMapper extends BaseMapper<WmsInventory> {
     /**
      * 低库存商品 ID 集合（商品维度：该商品全库位合计数量 ≤ 安全库存阈值），
      * 供库存页"仅看低库存"过滤，与工作台低库存预警口径保持一致。
+     * 以 wms_sku 为主表 LEFT JOIN 库存：库存为零（含无库存行的商品）同样纳入预警。
      */
     @Select("""
-            SELECT i.sku_id
-            FROM wms_inventory i
-            JOIN wms_sku s ON s.id = i.sku_id
-            WHERE i.del_flag = 0
-              AND s.del_flag = 0
+            SELECT s.id
+            FROM wms_sku s
+            LEFT JOIN wms_inventory i ON i.sku_id = s.id AND i.del_flag = 0
+            WHERE s.del_flag = 0
               AND s.safety_stock > 0
-            GROUP BY i.sku_id
-            HAVING SUM(i.quantity) <= MAX(s.safety_stock)
+            GROUP BY s.id
+            HAVING COALESCE(SUM(i.quantity), 0) <= MAX(s.safety_stock)
             """)
     java.util.List<Long> selectLowStockSkuIds();
 }
