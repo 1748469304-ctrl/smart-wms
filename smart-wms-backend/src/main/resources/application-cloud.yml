@@ -1,0 +1,16 @@
+# ============================================================
+# 云端大模型 Profile（默认）：DeepSeek，OpenAI 兼容协议
+# API Key 通过环境变量 DEEPSEEK_API_KEY 注入，不写入代码库
+# 启动：DEEPSEEK_API_KEY=sk-xxx mvn spring-boot:run
+# ============================================================
+spring:
+  ai:
+    model:
+      chat: openai
+    openai:
+      api-key: ${DEEPSEEK_API_KEY:}
+      base-url: https://api.deepseek.com
+      chat:
+        options:
+          model: deepseek-chat
+          temperature: 0.3

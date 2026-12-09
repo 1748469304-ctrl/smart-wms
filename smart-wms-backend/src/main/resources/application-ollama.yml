@@ -1,0 +1,16 @@
+# ============================================================
+# 本地大模型 Profile：Ollama + Qwen3
+# 前置：本机安装 Ollama 并执行 ollama pull qwen3:7b
+# 启动：mvn spring-boot:run -Dspring-boot.run.arguments=--spring.profiles.active=ollama
+# 业务代码零改动，仅切换本 Profile
+# ============================================================
+spring:
+  ai:
+    model:
+      chat: ollama
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        options:
+          model: qwen3:7b
+          temperature: 0.3

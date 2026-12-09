@@ -1,0 +1,23 @@
+# ============================================================
+# 生产形态 Profile：与 AI Profile 叠加使用（cloud 或 ollama 必须同时激活）
+# 启动：java -jar smart-wms.jar --spring.profiles.active=cloud,prod
+# 容器：SPRING_PROFILES_ACTIVE=cloud,prod
+# 只调整运行期参数，不改变任何业务行为
+# ============================================================
+logging:
+  level:
+    com.smartwms.wms: info
+    org.springframework.ai: warn
+
+server:
+  tomcat:
+    threads:
+      max: 200
+    accept-count: 100
+    max-connections: 8192
+
+spring:
+  mvc:
+    async:
+      # SSE 连接超时由 SseEmitter(0L) 自行控制，此处放宽 MVC 异步请求上限
+      request-timeout: 3600000
