@@ -1,6 +1,20 @@
 <template>
-  <div>
-    <a-card :bordered="false">
+  <div class="page-container">
+    <!-- 页头 -->
+    <div class="page-header">
+      <div class="ph-titles">
+        <h1>用户管理</h1>
+        <p>管理系统账号与角色权限，仓管员仅可使用作业功能</p>
+      </div>
+      <div class="ph-actions">
+        <a-button type="primary" @click="openAdd">
+          <template #icon><PlusOutlined /></template>
+          新增用户
+        </a-button>
+      </div>
+    </div>
+
+    <a-card class="wms-card filter-card" :bordered="false">
       <a-form layout="inline" :model="query">
         <a-form-item label="关键词">
           <a-input v-model:value="query.keyword" placeholder="账号/姓名" allow-clear @pressEnter="loadData(1)" />
@@ -15,19 +29,20 @@
           <a-space>
             <a-button type="primary" @click="loadData(1)">查询</a-button>
             <a-button @click="resetQuery">重置</a-button>
-            <a-button type="primary" ghost @click="openAdd">新增用户</a-button>
           </a-space>
         </a-form-item>
       </a-form>
     </a-card>
 
-    <a-card style="margin-top: 16px">
+    <a-card class="wms-card table-card" :bordered="false">
       <a-table
+        class="wms-table"
         row-key="id"
         :columns="columns"
         :data-source="tableData"
         :loading="loading"
         :pagination="pagination"
+        :scroll="{ x: 'max-content' }"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">
@@ -53,6 +68,7 @@
     </a-card>
 
     <a-modal
+      class="wms-modal"
       v-model:open="modalOpen"
       title="新增用户"
       :confirm-loading="submitting"
@@ -60,6 +76,7 @@
       @ok="handleSubmit"
     >
       <a-form layout="vertical" :model="form">
+        <div class="form-section first">账号信息</div>
         <a-form-item label="登录账号" required>
           <a-input v-model:value="form.username" placeholder="如 keeper2" :maxlength="30" />
         </a-form-item>
@@ -69,6 +86,7 @@
         <a-form-item label="初始密码" required>
           <a-input-password v-model:value="form.password" placeholder="6-32 位" :maxlength="32" />
         </a-form-item>
+        <div class="form-section">角色与状态</div>
         <a-row :gutter="16">
           <a-col :span="12">
             <a-form-item label="角色" required>
@@ -96,6 +114,7 @@
 <script setup lang="ts">
 import { reactive, ref, onMounted } from 'vue'
 import { message } from 'ant-design-vue'
+import { PlusOutlined } from '@ant-design/icons-vue'
 import type { TablePaginationConfig } from 'ant-design-vue'
 import { pageUsers, createUser, changeUserStatus, type UserRecord, type UserCreateParams } from '@/api/user'
 import { useUserStore } from '@/store/user'

@@ -6,6 +6,24 @@ export interface DayTrend {
   outbound: number
 }
 
+export interface LowStockItem {
+  skuCode: string
+  skuName: string
+  totalQty: number
+  safetyStock: number
+}
+
+export interface CategoryStock {
+  category: string
+  qty: number
+}
+
+export interface TopStock {
+  skuCode: string
+  skuName: string
+  qty: number
+}
+
 export interface DashboardStats {
   skuCount: number
   locationCount: number
@@ -15,6 +33,10 @@ export interface DashboardStats {
   pendingInbound: number
   pendingOutbound: number
   trend: DayTrend[]
+  lowStockCount: number
+  lowStockList: LowStockItem[]
+  categoryStock: CategoryStock[]
+  topStockSkus: TopStock[]
 }
 
 export function getStats() {

@@ -8,6 +8,7 @@ export interface Sku {
   spec?: string
   unit?: string
   barcode?: string
+  safetyStock?: number
   status: number
   remark?: string
   createTime?: string

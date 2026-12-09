@@ -9,6 +9,8 @@ export interface InventoryItem {
   locationId: number
   locationCode: string
   quantity: number
+  safetyStock?: number
+  lowStock?: boolean
   version: number
   updateTime?: string
 }
@@ -40,6 +42,7 @@ export function pageInventory(params: {
   pageSize: number
   skuKeyword?: string
   locationCode?: string
+  lowStockOnly?: boolean
 }) {
   return request.get<any, PageResult<InventoryItem>>('/inventory/page', { params })
 }

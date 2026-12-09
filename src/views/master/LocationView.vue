@@ -1,6 +1,20 @@
 <template>
-  <div>
-    <a-card :bordered="false">
+  <div class="page-container">
+    <!-- 页头 -->
+    <div class="page-header">
+      <div class="ph-titles">
+        <h1>库位主档</h1>
+        <p>维护仓库库位与容量信息，出入库作业按库位定位存放</p>
+      </div>
+      <div class="ph-actions">
+        <a-button type="primary" @click="openAdd">
+          <template #icon><PlusOutlined /></template>
+          新增库位
+        </a-button>
+      </div>
+    </div>
+
+    <a-card class="wms-card filter-card" :bordered="false">
       <a-form layout="inline" :model="query">
         <a-form-item label="库位编码">
           <a-input v-model:value="query.locationCode" placeholder="请输入编码" allow-clear @pressEnter="loadData(1)" />
@@ -18,19 +32,20 @@
           <a-space>
             <a-button type="primary" @click="loadData(1)">查询</a-button>
             <a-button @click="resetQuery">重置</a-button>
-            <a-button type="primary" ghost @click="openAdd">新增库位</a-button>
           </a-space>
         </a-form-item>
       </a-form>
     </a-card>
 
-    <a-card style="margin-top: 16px">
+    <a-card class="wms-card table-card" :bordered="false">
       <a-table
+        class="wms-table"
         row-key="id"
         :columns="columns"
         :data-source="tableData"
         :loading="loading"
         :pagination="pagination"
+        :scroll="{ x: 'max-content' }"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">
@@ -55,6 +70,7 @@
     </a-card>
 
     <a-modal
+      class="wms-modal"
       v-model:open="modalOpen"
       :title="form.id ? '编辑库位' : '新增库位'"
       :confirm-loading="submitting"
@@ -62,6 +78,7 @@
       @ok="handleSubmit"
     >
       <a-form layout="vertical" :model="form">
+        <div class="form-section first">库位信息</div>
         <a-form-item label="库位编码" required>
           <a-input v-model:value="form.locationCode" placeholder="如 A-01-02" />
         </a-form-item>
@@ -82,6 +99,7 @@
             </a-form-item>
           </a-col>
         </a-row>
+        <div class="form-section">容量与备注</div>
         <a-form-item label="容量(件)">
           <a-input-number v-model:value="form.capacity" :min="0" style="width: 100%" placeholder="0 表示不限制" />
         </a-form-item>
@@ -96,6 +114,7 @@
 <script setup lang="ts">
 import { reactive, ref, onMounted } from 'vue'
 import { message } from 'ant-design-vue'
+import { PlusOutlined } from '@ant-design/icons-vue'
 import type { TablePaginationConfig } from 'ant-design-vue'
 import {
   pageLocation,

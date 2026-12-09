@@ -18,6 +18,17 @@ export default defineConfig({
       }
     }
   },
+  // 本机未安装 Nginx 时的静态托管兜底：pnpm preview 托管 dist 并代理 /api（deploy/deploy-local.sh 调用）
+  preview: {
+    port: 4173,
+    strictPort: true,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8080',
+        changeOrigin: true
+      }
+    }
+  },
   build: {
     // antd 全量注册与 echarts 为独立长效缓存包，gzip 后约 436/343kB，单独放宽告警阈值
     chunkSizeWarningLimit: 1500,

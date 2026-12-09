@@ -1,0 +1,164 @@
+/* ═══════════════════════════════════════════════════════════
+   智能仓储管理系统 · 全局设计语言
+   设计基调：深蓝（侧边栏/品牌区）+ 青绿（主色 #0ea5b7）+ 浅灰（内容底）
+   本文件为全局非 scoped 样式，负责统一卡片、表格、页头、滚动条
+   ═══════════════════════════════════════════════════════════ */
+
+/* ─── 页面容器与卡片 ─── */
+.page-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 统一页头：标题 + 概述 + 操作按钮（JeecgBoot 风格） */
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 4px 2px 0;
+}
+.page-header .ph-titles h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #16233a;
+  letter-spacing: -0.2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.page-header .ph-titles h1 .ph-badge {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 1px 8px;
+  border-radius: 20px;
+  background: rgba(14, 165, 183, 0.1);
+  color: #0e7490;
+  border: 1px solid rgba(14, 165, 183, 0.2);
+}
+.page-header .ph-titles p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #8a94a6;
+  line-height: 1.5;
+}
+.page-header .ph-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+/* 统一内容卡片 */
+.wms-card {
+  border-radius: 12px;
+  border: 1px solid #eef1f6;
+  box-shadow:
+    0 1px 2px rgba(23, 35, 61, 0.03),
+    0 6px 20px -10px rgba(23, 35, 61, 0.08);
+  overflow: hidden;
+}
+.wms-card .ant-card-head {
+  border-bottom: 1px solid #f1f4f9;
+}
+.wms-card .ant-card-head-title {
+  font-weight: 600;
+  color: #2a3648;
+}
+
+/* 搜索区卡片内边距收敛 */
+.wms-card.filter-card .ant-card-body {
+  padding: 20px 20px 4px;
+}
+.wms-card.table-card .ant-card-body {
+  padding: 8px 20px 16px;
+}
+
+/* ─── 表格统一 ─── */
+.wms-table .ant-table-thead > tr > th {
+  background: #f7f9fc;
+  color: #5b6b82;
+  font-weight: 600;
+  font-size: 13px;
+  border-bottom: 1px solid #eef1f6;
+}
+.wms-table .ant-table-tbody > tr:nth-child(even) > td {
+  background: #fafbfd;
+}
+.wms-table .ant-table-tbody > tr:hover > td {
+  background: rgba(14, 165, 183, 0.06) !important;
+}
+.wms-table .ant-table-cell {
+  border-bottom: 1px solid #f2f4f8;
+}
+.wms-table .ant-pagination {
+  margin: 16px 0 4px !important;
+}
+
+/* 表格内操作链接统一 */
+.wms-table .ant-table-tbody .ant-typography,
+.wms-table .ant-table-tbody a:not(.ant-btn) {
+  font-size: 13px;
+}
+.wms-table .ant-table-tbody a:not(.ant-btn):hover {
+  color: #0ea5b7;
+}
+
+/* ─── 弹窗表单 ─── */
+.wms-modal .ant-modal-header {
+  padding-bottom: 14px;
+  border-bottom: 1px solid #f1f4f9;
+  margin-bottom: 20px;
+}
+.wms-modal .ant-modal-title {
+  font-weight: 600;
+  color: #16233a;
+}
+.wms-modal .ant-form-item-label > label {
+  font-weight: 500;
+  color: #3d4c63;
+}
+.wms-modal .form-section {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0e7490;
+  margin: 4px 0 12px;
+  padding-left: 10px;
+  border-left: 3px solid #0ea5b7;
+  line-height: 1.2;
+}
+.wms-modal .form-section.first {
+  margin-top: 0;
+}
+
+/* 抽屉细节表格间距 */
+.wms-drawer .ant-drawer-title {
+  font-weight: 600;
+}
+.wms-drawer .ant-descriptions-item-label {
+  font-weight: 500;
+}
+
+/* ─── 滚动条 ─── */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(22, 35, 58, 0.18);
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(22, 35, 58, 0.3);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ─── 全局链接/按钮细节 ─── */
+.ant-btn:not(.ant-btn-text):not(.ant-btn-link) {
+  box-shadow: none;
+}

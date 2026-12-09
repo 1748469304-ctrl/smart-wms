@@ -1,6 +1,20 @@
 <template>
-  <div>
-    <a-card :bordered="false">
+  <div class="page-container">
+    <!-- 页头 -->
+    <div class="page-header">
+      <div class="ph-titles">
+        <h1>商品主档</h1>
+        <p>维护商品档案与安全库存阈值，库存低于阈值时在工作台与库存页自动预警</p>
+      </div>
+      <div class="ph-actions">
+        <a-button type="primary" @click="openAdd">
+          <template #icon><PlusOutlined /></template>
+          新增商品
+        </a-button>
+      </div>
+    </div>
+
+    <a-card class="wms-card filter-card" :bordered="false">
       <a-form layout="inline" :model="query">
         <a-form-item label="商品编码">
           <a-input v-model:value="query.skuCode" placeholder="请输入编码" allow-clear @pressEnter="loadData(1)" />
@@ -18,19 +32,20 @@
           <a-space>
             <a-button type="primary" @click="loadData(1)">查询</a-button>
             <a-button @click="resetQuery">重置</a-button>
-            <a-button type="primary" ghost @click="openAdd">新增商品</a-button>
           </a-space>
         </a-form-item>
       </a-form>
     </a-card>
 
-    <a-card style="margin-top: 16px">
+    <a-card class="wms-card table-card" :bordered="false">
       <a-table
+        class="wms-table"
         row-key="id"
         :columns="columns"
         :data-source="tableData"
         :loading="loading"
         :pagination="pagination"
+        :scroll="{ x: 'max-content' }"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">
@@ -55,6 +70,7 @@
     </a-card>
 
     <a-modal
+      class="wms-modal"
       v-model:open="modalOpen"
       :title="form.id ? '编辑商品' : '新增商品'"
       :confirm-loading="submitting"
@@ -62,6 +78,7 @@
       @ok="handleSubmit"
     >
       <a-form layout="vertical" :model="form">
+        <div class="form-section first">基本信息</div>
         <a-form-item label="商品编码" required>
           <a-input v-model:value="form.skuCode" placeholder="如 SKU1001" />
         </a-form-item>
@@ -92,6 +109,10 @@
             </a-form-item>
           </a-col>
         </a-row>
+        <div class="form-section">库存预警</div>
+        <a-form-item label="安全库存阈值" extra="库存低于或等于该值时在库存页和工作台触发预警，0 表示不预警">
+          <a-input-number v-model:value="form.safetyStock" :min="0" :precision="0" style="width: 100%" placeholder="如 20" />
+        </a-form-item>
         <a-form-item label="备注">
           <a-textarea v-model:value="form.remark" :rows="2" />
         </a-form-item>
@@ -103,6 +124,7 @@
 <script setup lang="ts">
 import { reactive, ref, onMounted } from 'vue'
 import { message } from 'ant-design-vue'
+import { PlusOutlined } from '@ant-design/icons-vue'
 import type { TablePaginationConfig } from 'ant-design-vue'
 import {
   pageSku,
@@ -129,6 +151,7 @@ const columns = [
   { title: '规格', dataIndex: 'spec', key: 'spec' },
   { title: '单位', dataIndex: 'unit', key: 'unit', width: 80 },
   { title: '条码', dataIndex: 'barcode', key: 'barcode' },
+  { title: '安全库存', dataIndex: 'safetyStock', key: 'safetyStock', width: 90, customRender: ({ text }: { text?: number }) => (text ?? 0) },
   { title: '状态', dataIndex: 'status', key: 'status', width: 100 },
   { title: '操作', key: 'action', width: 130 }
 ]
@@ -140,6 +163,7 @@ const emptyForm = (): Sku => ({
   spec: '',
   unit: '',
   barcode: '',
+  safetyStock: 0,
   status: 1,
   remark: ''
 })

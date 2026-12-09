@@ -43,10 +43,34 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '出库管理', icon: 'ExportOutlined', roles: ['ADMIN', 'KEEPER'] }
       },
       {
+        path: 'outbound/wave',
+        name: 'Wave',
+        component: () => import('@/views/outbound/WaveView.vue'),
+        meta: { title: '波次管理', icon: 'GroupOutlined', roles: ['ADMIN', 'KEEPER'] }
+      },
+      {
+        path: 'outbound/pick',
+        name: 'Pick',
+        component: () => import('@/views/outbound/PickView.vue'),
+        meta: { title: '拣货管理', icon: 'CarryOutOutlined', roles: ['ADMIN', 'KEEPER'] }
+      },
+      {
         path: 'inventory',
         name: 'Inventory',
         component: () => import('@/views/inventory/InventoryView.vue'),
         meta: { title: '库存管理', icon: 'InboxOutlined', roles: ['ADMIN', 'KEEPER'] }
+      },
+      {
+        path: 'stocktake',
+        name: 'Stocktake',
+        component: () => import('@/views/stocktake/StocktakeView.vue'),
+        meta: { title: '盘点管理', icon: 'ProfileOutlined', roles: ['ADMIN', 'KEEPER'] }
+      },
+      {
+        path: 'report',
+        name: 'Report',
+        component: () => import('@/views/report/ReportView.vue'),
+        meta: { title: '智能报表', icon: 'BarChartOutlined', roles: ['ADMIN', 'KEEPER'] }
       },
       {
         path: 'ai/chat',
@@ -61,6 +85,13 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '用户管理', icon: 'UserOutlined', roles: ['ADMIN'] }
       }
     ]
+  },
+  // 打印页独立于主框架布局（无侧栏），通过 URL 参数指定单据类型与 ID
+  {
+    path: '/print',
+    name: 'Print',
+    component: () => import('@/views/print/PrintView.vue'),
+    meta: { title: '打印' }
   },
   { path: '/:pathMatch(.*)*', redirect: '/dashboard' }
 ]

@@ -1,10 +1,10 @@
 <template>
   <div class="chat-page">
-    <a-card class="chat-card" :bordered="false">
+    <a-card class="wms-card chat-card" :bordered="false">
       <template #title>
         <Space>
-          <RobotOutlined style="color: #1677ff" />
-          星辰助手
+          <RobotOutlined style="color: #0ea5b7" />
+          仓储助手
           <a-tag color="blue">Spring AI · 函数调用</a-tag>
         </Space>
       </template>
@@ -14,7 +14,7 @@
 
       <div ref="listRef" class="msg-list">
         <div v-if="messages.length === 0" class="empty-tip">
-          <p>你好，我是星辰助手，可以回答仓储库存与出入库单据相关问题。</p>
+          <p>你好，我是仓储助手，可以回答仓储库存与出入库单据相关问题。</p>
           <a-space wrap>
             <a-tag v-for="s in suggestions" :key="s" color="processing" class="sug-tag" @click="send(s)">
               {{ s }}
@@ -28,7 +28,7 @@
           class="msg-row"
           :class="m.role === 'user' ? 'msg-user' : 'msg-ai'"
         >
-          <a-avatar v-if="m.role === 'assistant'" style="background-color: #1677ff">
+          <a-avatar v-if="m.role === 'assistant'" style="background-color: #0ea5b7">
             <template #icon><RobotOutlined /></template>
           </a-avatar>
           <div class="bubble">
@@ -40,9 +40,12 @@
               class="bubble-text markdown-body"
               v-html="renderMd(m.content)"
             ></div>
+            <div v-if="m.role === 'assistant' && !m.loading" class="bubble-actions">
+              <a @click="speak(m.content)"><SoundOutlined /> 朗读</a>
+            </div>
             <span v-else class="bubble-text">{{ m.content }}</span>
           </div>
-          <a-avatar v-if="m.role === 'user'" style="background-color: #52c41a">我</a-avatar>
+          <a-avatar v-if="m.role === 'user'" style="background-color: #0891b2">我</a-avatar>
         </div>
       </div>
 
@@ -62,10 +65,10 @@
 
 <script setup lang="ts">
 import { nextTick, onMounted, ref, watch } from 'vue'
-import { RobotOutlined } from '@ant-design/icons-vue'
+import { RobotOutlined, SoundOutlined } from '@ant-design/icons-vue'
 import { Space } from 'ant-design-vue'
 import { marked } from 'marked'
-import { chat, type ChatHistoryMessage } from '@/api/ai'
+import { chat, type ChatHistoryMessage, speak } from '@/api/ai'
 
 // 先转义原始 HTML 再渲染 Markdown，防止模型输出中的标签被注入执行
 function renderMd(text: string): string {
@@ -151,6 +154,14 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.bubble-actions {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.bubble-actions a {
+  color: #0891b2;
+  cursor: pointer;
+}
 .chat-page {
   height: calc(100vh - 96px);
 }
@@ -199,7 +210,7 @@ onMounted(() => {
   border: 1px solid #e8ecf1;
 }
 .msg-user .bubble {
-  background: #1677ff;
+  background: #0ea5b7;
   color: #fff;
 }
 .loading-dots {
