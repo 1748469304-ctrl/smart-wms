@@ -29,3 +29,6 @@ upload/
 *.iws
 *.swp
 Thumbs.db
+
+# ===== 本地生成脚本（含个人路径，不入库）=====
+_work/gen_kaiti.py
