@@ -1,17 +1,29 @@
-# 嵌套的两个独立 Git 工程，各自维护提交历史
-/smart-wms-backend/
-/smart-wms-frontend/
+# ===== 构建产物与依赖 =====
+node_modules/
+dist/
+dist-ssr/
+target/
+.vite/
+*.class
+*.jar
+!毕业论文/论文图表/plantuml.jar
 
-# 原始参考资料（大文件，不纳入版本库）
+# ===== 原始参考资料（体积大，不入库）=====
 *.pdf
 
-# 系统与编辑器
+# ===== 本地环境与运行时数据 =====
+.env
+.env.local
+*.local
+logs/
+upload/
+*.log
+
+# ===== 系统与编辑器 =====
 .DS_Store
 .idea/
 .vscode/
-node_modules/
-target/
-*.log
-.env
-logs/
-upload/
+*.iml
+*.iws
+*.swp
+Thumbs.db
