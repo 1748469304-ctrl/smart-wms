@@ -11,11 +11,11 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.xingchen</groupId>
-    <artifactId>xingchen-wms-backend</artifactId>
+    <groupId>com.smartwms</groupId>
+    <artifactId>smart-wms-backend</artifactId>
     <version>1.0.0</version>
-    <name>xingchen-wms-backend</name>
-    <description>AI星辰WMS智能仓储管理系统-后端</description>
+    <name>smart-wms-backend</name>
+    <description>智能仓储管理系统-后端</description>
 
     <properties>
         <java.version>17</java.version>
@@ -23,7 +23,6 @@
         <!-- 3.5.16+ 拆分为多模块，3.5.12 单体 starter 含 extension 与分页插件，一周项目优先稳定性 -->
         <mybatis-plus.version>3.5.12</mybatis-plus.version>
         <sa-token.version>1.46.0</sa-token.version>
-        <knife4j.version>4.5.0</knife4j.version>
         <!-- 锁定 Spring AI 1.1.x GA，兼容 Spring Boot 3.5（不用 2.0/Boot4） -->
         <spring-ai.version>1.1.8</spring-ai.version>
     </properties>
@@ -84,11 +83,11 @@
             <artifactId>spring-security-crypto</artifactId>
         </dependency>
 
-        <!-- Knife4j 接口文档 (SpringDoc OpenAPI3) -->
+        <!-- SpringDoc OpenAPI + Swagger UI，单依赖避免 Knife4j 间接版本冲突 -->
         <dependency>
-            <groupId>com.github.xiaoymin</groupId>
-            <artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
-            <version>${knife4j.version}</version>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>2.8.9</version>
         </dependency>
 
         <!-- Spring AI：云端走 OpenAI 兼容端点(DeepSeek)，本地走 Ollama，Profile 切换 -->
@@ -108,6 +107,22 @@
             <optional>true</optional>
         </dependency>
 
+        <!-- Redis：看板缓存与分布式锁（Spring Cache + StringRedisTemplate） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-cache</artifactId>
+        </dependency>
+
+        <!-- RabbitMQ：告警通知、打印日志等非关键链路异步化（Broker 不可用时自动降级为同步） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+
         <!-- 测试 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -117,7 +132,7 @@
     </dependencies>
 
     <build>
-        <finalName>xingchen-wms</finalName>
+        <finalName>smart-wms</finalName>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

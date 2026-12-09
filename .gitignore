@@ -12,3 +12,6 @@ logs/
 *.log
 ### local env ###
 application-local.yml
+
+### runtime uploads ###
+upload/

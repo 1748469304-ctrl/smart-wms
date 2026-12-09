@@ -5,7 +5,7 @@ server:
 
 spring:
   application:
-    name: xingchen-wms-backend
+    name: smart-wms-backend
   profiles:
     # 默认云端模型，本地模型用 --spring.profiles.active=ollama 切换
     active: ${SPRING_PROFILES_ACTIVE:cloud}
@@ -20,17 +20,53 @@ spring:
         transcription: none
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/xingchen_wms?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
-    username: wms_user
-    password: wms123456
+    # 宿主机默认 localhost / wms_user；容器部署通过环境变量 DB_HOST、DB_USER、DB_PASSWORD 覆盖
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/smart_wms?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: ${DB_USER:wms_user}
+    password: ${DB_PASSWORD:wms123456}
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
     time-zone: Asia/Shanghai
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  data:
+    redis:
+      # Redis：看板缓存与分布式锁；连接失败时自动降级为查库 / 数据库保护
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: 0
+      connect-timeout: 2s
+      timeout: 2s
+  cache:
+    type: redis
+  rabbitmq:
+    # RabbitMQ：通知等非关键链路异步化；Broker 不可达时自动降级为同步处理
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    connection-timeout: 2000
+    listener:
+      simple:
+        # 没有部署 RabbitMQ 时不启动监听容器，避免反复重连刷日志
+        auto-startup: ${WMS_MQ_ENABLED:false}
+
+wms:
+  oms:
+    # 发货后回调 OMS 的地址；为空不回调
+    callback-url: ${WMS_OMS_CALLBACK_URL:}
+  sf:
+    # 顺丰沙箱账号；为空时使用模拟运单号，不影响发货
+    partner-id: ${SF_PARTNER_ID:}
+    key: ${SF_KEY:}
 
 # MyBatis-Plus
 mybatis-plus:
   mapper-locations: classpath*:/mapper/**/*.xml
-  type-aliases-package: com.xingchen.wms.entity
+  type-aliases-package: com.smartwms.wms.entity
   configuration:
     map-underscore-to-camel-case: true
     log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
@@ -54,21 +90,17 @@ sa-token:
   is-read-cookie: false
   is-read-header: true
 
-# SpringDoc / Knife4j
+# SpringDoc / Swagger UI
 springdoc:
   swagger-ui:
-    path: /swagger-ui.html
+    path: /doc.html
     tags-sorter: alpha
   api-docs:
     path: /v3/api-docs
   group-configs:
     - group: default
       paths-to-match: /**
-knife4j:
-  enable: true
-  setting:
-    language: zh_cn
 
 logging:
   level:
-    com.xingchen.wms: debug
+    com.smartwms.wms: debug

@@ -57,8 +57,10 @@ public class WmsInventoryServiceImpl extends ServiceImpl<WmsInventoryMapper, Wms
             }
             wrapper.in(WmsInventory::getLocationId, locIds);
         }
+        // 低库存商品 ID 只查一次，过滤与"零库存虚拟行"两处共用
+        List<Long> lowSkuIds = List.of();
         if (Boolean.TRUE.equals(q.getLowStockOnly())) {
-            List<Long> lowSkuIds = baseMapper.selectLowStockSkuIds();
+            lowSkuIds = baseMapper.selectLowStockSkuIds();
             if (lowSkuIds.isEmpty()) {
                 return new Page<>(q.getPageNum(), q.getPageSize(), 0);
             }
@@ -73,7 +75,6 @@ public class WmsInventoryServiceImpl extends ServiceImpl<WmsInventoryMapper, Wms
         // 否则这类商品在实时库存列表中永远不可见，零库存预警会被漏掉。
         List<InventoryVO> virtualZeroRows = List.of();
         if (lowOnly && page.getCurrent() == 1) {
-            List<Long> lowSkuIds = baseMapper.selectLowStockSkuIds();
             List<Long> withRowSkuIds = page.getRecords().stream()
                     .map(WmsInventory::getSkuId).distinct().toList();
             LambdaQueryWrapper<WmsSku> zw = new LambdaQueryWrapper<WmsSku>().in(WmsSku::getId, lowSkuIds);

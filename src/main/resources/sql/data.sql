@@ -1,5 +1,5 @@
 -- ============================================================
--- AI星辰WMS 演示种子数据 MySQL 8.0  utf8mb4
+-- 智能仓储管理系统 演示种子数据 MySQL 8.0  utf8mb4
 -- 前置：先执行 schema.sql 建表
 -- 特性：
 --   1. 业务时间相对当前日期生成，工作台近 7 天趋势始终有数据
@@ -7,7 +7,7 @@
 --   3. 演示账号 admin/123456、keeper/123456（应用启动时 DataInitializer 也会兜底补建）
 -- 重跑：先重新执行 schema.sql 清空，再执行本脚本
 -- ============================================================
-USE xingchen_wms;
+USE smart_wms;
 
 SET @now := NOW();
 SET @d0 := CURDATE();
@@ -41,14 +41,14 @@ INSERT INTO wms_warehouse (id, warehouse_code, warehouse_name, address, status, 
 VALUES (1, 'WH001', '中心仓', '武汉市洪山区物流园 1 号库', 1, '默认演示仓库', @now, @now, 'system', 'system', 0);
 
 -- ---------- 商品主档 ----------
-INSERT INTO wms_sku (id, sku_code, sku_name, category, spec, unit, barcode, status, remark, create_time, update_time, create_by, update_by, del_flag)
+INSERT INTO wms_sku (id, sku_code, sku_name, category, spec, unit, barcode, safety_stock, status, remark, create_time, update_time, create_by, update_by, del_flag)
 VALUES
-    (1, 'SKU1001', 'A4打印纸',   '办公用品', '70g/500张',    '箱', '6901001', 1, NULL, @now, @now, 'system', 'system', 0),
-    (2, 'SKU1002', '油性记号笔', '办公用品', '粗头黑色',      '盒', '6901002', 1, NULL, @now, @now, 'system', 'system', 0),
-    (3, 'SKU1003', '无线鼠标',   '电子外设', '2.4G静音',     '个', '6901003', 1, NULL, @now, @now, 'system', 'system', 0),
-    (4, 'SKU1004', '机械键盘',   '电子外设', '87键青轴',      '个', '6901004', 1, NULL, @now, @now, 'system', 'system', 0),
-    (5, 'SKU1005', '彩色便签本', '办公用品', '3x3四色',       '本', '6901005', 1, NULL, @now, @now, 'system', 'system', 0),
-    (6, 'SKU1006', '标准订书机', '办公用品', '12号',          '台', '6901006', 0, '已停用，演示停用态', @now, @now, 'system', 'system', 0);
+    (1, 'SKU1001', 'A4打印纸',   '办公用品', '70g/500张',    '箱', '6901001', 10, 1, NULL, @now, @now, 'system', 'system', 0),
+    (2, 'SKU1002', '油性记号笔', '办公用品', '粗头黑色',      '盒', '6901002', 10, 1, NULL, @now, @now, 'system', 'system', 0),
+    (3, 'SKU1003', '无线鼠标',   '电子外设', '2.4G静音',     '个', '6901003', 25, 1, NULL, @now, @now, 'system', 'system', 0),
+    (4, 'SKU1004', '机械键盘',   '电子外设', '87键青轴',      '个', '6901004', 15, 1, NULL, @now, @now, 'system', 'system', 0),
+    (5, 'SKU1005', '彩色便签本', '办公用品', '3x3四色',       '本', '6901005',  5, 1, NULL, @now, @now, 'system', 'system', 0),
+    (6, 'SKU1006', '标准订书机', '办公用品', '12号',          '台', '6901006', 10, 0, '已停用，演示停用态', @now, @now, 'system', 'system', 0);
 
 -- ---------- 库位主档 ----------
 INSERT INTO wms_location (id, warehouse_id, location_code, zone, row_no, shelf_no, capacity, status, remark, create_time, update_time, create_by, update_by, del_flag)
@@ -119,3 +119,12 @@ VALUES
     ('IN',  @in5,   1, 1,  30, 60, 'keeper', @d1),
     ('OUT', @out3,  1, 1, -40, 20, 'keeper', @d0),
     ('OUT', @out3,  4, 4, -10, 10, 'keeper', @d0);
+
+-- ---------- 盘点单（1 张已审核、差异为 0 的演示盘点；差异 0 不产生盘点流水，不影响对账） ----------
+SET @pd1 := CONCAT('PD', DATE_FORMAT(@d1, '%Y%m%d'), '001');
+INSERT INTO wms_stocktake (id, stocktake_no, warehouse_id, status, total_diff_qty, remark, audit_time, audit_by, create_time, update_time, create_by, update_by, del_flag)
+VALUES (1, @pd1, 1, 2, 0, '月度例行盘点（差异为 0）', @d1, 'admin', @d1, @d1, 'keeper', 'admin', 0);
+
+INSERT INTO wms_stocktake_detail (id, stocktake_id, sku_id, location_id, book_qty, count_qty, diff_qty, create_time, update_time, create_by, update_by, del_flag)
+VALUES (1, 1, 1, 1, 20, 20, 0, @d1, @d1, 'keeper', 'keeper', 0),
+       (2, 1, 4, 4, 10, 10, 0, @d1, @d1, 'keeper', 'keeper', 0);

@@ -1,8 +1,8 @@
 -- ============================================================
--- AI星辰WMS 建表脚本  MySQL 8.0  utf8mb4
+-- 智能仓储管理系统 建表脚本  MySQL 8.0  utf8mb4
 -- ============================================================
-CREATE DATABASE IF NOT EXISTS xingchen_wms DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-USE xingchen_wms;
+CREATE DATABASE IF NOT EXISTS smart_wms DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE smart_wms;
 
 -- ---------- 系统用户 ----------
 DROP TABLE IF EXISTS sys_user;
@@ -50,6 +50,7 @@ CREATE TABLE wms_sku (
     spec        VARCHAR(100)           DEFAULT NULL COMMENT '规格型号',
     unit        VARCHAR(20)            DEFAULT NULL COMMENT '计量单位',
     barcode     VARCHAR(50)            DEFAULT NULL COMMENT '条码',
+    safety_stock INT        NOT NULL DEFAULT 0 COMMENT '安全库存阈值(库存≤该值预警)',
     status      TINYINT      NOT NULL DEFAULT 1 COMMENT '1启用 0停用',
     remark      VARCHAR(255)           DEFAULT NULL,
     create_time DATETIME               DEFAULT NULL,
@@ -184,7 +185,7 @@ CREATE TABLE wms_inventory (
 DROP TABLE IF EXISTS wms_stock_record;
 CREATE TABLE wms_stock_record (
     id          BIGINT NOT NULL AUTO_INCREMENT,
-    biz_type    VARCHAR(8) NOT NULL COMMENT 'IN入库 OUT出库',
+    biz_type    VARCHAR(8) NOT NULL COMMENT 'IN入库 OUT出库 PD盘点',
     order_no    VARCHAR(40) NOT NULL COMMENT '来源单号',
     sku_id      BIGINT NOT NULL,
     location_id BIGINT NOT NULL,
@@ -196,3 +197,44 @@ CREATE TABLE wms_stock_record (
     KEY idx_record_sku_time (sku_id, create_time),
     KEY idx_record_order (order_no)
 ) ENGINE = InnoDB COMMENT ='库存流水台账';
+
+-- ---------- 盘点单主表 ----------
+DROP TABLE IF EXISTS wms_stocktake;
+CREATE TABLE wms_stocktake (
+    id             BIGINT       NOT NULL AUTO_INCREMENT,
+    stocktake_no   VARCHAR(40)  NOT NULL COMMENT '盘点单号',
+    warehouse_id   BIGINT       NOT NULL DEFAULT 1 COMMENT '所属仓库',
+    status         TINYINT      NOT NULL DEFAULT 0 COMMENT '0待盘点 1已盘点待审核 2已审核 3已取消',
+    total_diff_qty INT          NOT NULL DEFAULT 0 COMMENT '差异合计(盘盈为正 盘亏为负)',
+    remark         VARCHAR(255)           DEFAULT NULL,
+    audit_time     DATETIME               DEFAULT NULL COMMENT '审核时间',
+    audit_by       VARCHAR(64)            DEFAULT NULL COMMENT '审核人',
+    create_time    DATETIME               DEFAULT NULL,
+    update_time    DATETIME               DEFAULT NULL,
+    create_by      VARCHAR(64)            DEFAULT NULL,
+    update_by      VARCHAR(64)            DEFAULT NULL,
+    del_flag       TINYINT      NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_stocktake_no (stocktake_no),
+    KEY idx_stocktake_status (status)
+) ENGINE = InnoDB COMMENT ='盘点单';
+
+-- ---------- 盘点单明细 ----------
+DROP TABLE IF EXISTS wms_stocktake_detail;
+CREATE TABLE wms_stocktake_detail (
+    id           BIGINT NOT NULL AUTO_INCREMENT,
+    stocktake_id BIGINT NOT NULL COMMENT '盘点单ID',
+    sku_id       BIGINT NOT NULL COMMENT '商品ID',
+    location_id  BIGINT NOT NULL COMMENT '库位ID',
+    book_qty     INT    NOT NULL DEFAULT 0 COMMENT '账面数量(建单时快照)',
+    count_qty    INT             DEFAULT NULL COMMENT '实盘数量',
+    diff_qty     INT    NOT NULL DEFAULT 0 COMMENT '差异=实盘-账面',
+    create_time  DATETIME DEFAULT NULL,
+    update_time  DATETIME DEFAULT NULL,
+    create_by    VARCHAR(64) DEFAULT NULL,
+    update_by    VARCHAR(64) DEFAULT NULL,
+    del_flag     TINYINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    KEY idx_st_detail_take (stocktake_id),
+    KEY idx_st_detail_sku (sku_id)
+) ENGINE = InnoDB COMMENT ='盘点单明细';
