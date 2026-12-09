@@ -1,6 +1,6 @@
 # 嵌套的两个独立 Git 工程，各自维护提交历史
-/xingchen-wms-backend/
-/xingchen-wms-frontend/
+/smart-wms-backend/
+/smart-wms-frontend/
 
 # 原始参考资料（大文件，不纳入版本库）
 *.pdf
@@ -12,3 +12,6 @@
 node_modules/
 target/
 *.log
+.env
+logs/
+upload/

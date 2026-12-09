@@ -1,0 +1,17 @@
+# 前端镜像以项目根目录为构建上下文，排除无关大目录
+.git
+**/.git
+**/node_modules
+**/target
+**/dist
+*.pdf
+*.log
+*.docx
+*.doc
+.DS_Store
+_work
+docs
+ui-design-runs
+模板转换
+论文图表
+smart-wms-frontend/node_modules

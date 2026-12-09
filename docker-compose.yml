@@ -1,17 +1,27 @@
 # ============================================================
-# AI星辰WMS 一键基础设施（MVP 仅 MySQL 一个中间件）
-# 首次启动会自动按 01-schema -> 02-data 顺序初始化建表与演示数据
-# 用法：docker compose up -d
+# 智能仓储管理系统 容器编排（对应技术架构图各层）
+#
+# 用法（按需开启 profile，对应实施路线各阶段）：
+#   docker compose up -d mysql                        # 仅数据库（原有行为，本地开发用）
+#   docker compose --profile app up -d --build        # core：mysql + backend + web(nginx)，访问 http://localhost
+#   docker compose --profile app --profile cache up -d   # + redis（P4/P5 看板缓存 / 分布式锁）
+#   docker compose --profile app --profile mq up -d      # + rabbitmq（P4/P5 通知异步落库）
+#
+# 密钥与开关：复制 .env.example 为 .env 并按需填写（.env 已加入 .gitignore）
+# 首次启动 MySQL 会自动初始化基础表、演示数据、仓储作业线与通知等增量表。
 # ============================================================
+name: smart-wms
+
 services:
+  # ---------- 数据层：MySQL ----------
   mysql:
     image: mysql:8.0
-    container_name: xingchen-wms-mysql
+    container_name: smart-wms-mysql
     restart: unless-stopped
     ports:
       - "3306:3306"
     environment:
-      MYSQL_ROOT_PASSWORD: root
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       TZ: Asia/Shanghai
     command:
       --character-set-server=utf8mb4
@@ -20,28 +30,104 @@ services:
     volumes:
       - wms-mysql-data:/var/lib/mysql
       # 容器内按文件名字典序执行，01 建库建表、02 播种演示数据
-      - ./xingchen-wms-backend/src/main/resources/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
-      - ./xingchen-wms-backend/src/main/resources/sql/data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
+      - ./smart-wms-backend/src/main/resources/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./smart-wms-backend/src/main/resources/sql/data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
+      # 增量升级（均可重复执行）：P1 作业线、通知与打印日志
+      - ./smart-wms-backend/src/main/resources/sql/upgrade_20261206.sql:/docker-entrypoint-initdb.d/03-upgrade-p1.sql:ro
+      - ./smart-wms-backend/src/main/resources/sql/upgrade_20261206_p4.sql:/docker-entrypoint-initdb.d/04-upgrade-p4.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
       interval: 10s
       timeout: 5s
       retries: 10
 
-  # ------------------------------------------------------------
-  # 以下为二期演进预留：MVP 未使用 Redis，取消注释并在应用 yml 增加
-  # spring.cache/redisson 配置后即可启用（论文「系统演进」素材）
-  # ------------------------------------------------------------
-  # redis:
-  #   image: redis:7-alpine
-  #   container_name: xingchen-wms-redis
-  #   restart: unless-stopped
-  #   ports:
-  #     - "6379:6379"
-  #   command: redis-server --appendonly yes
-  #   volumes:
-  #     - wms-redis-data:/data
+  # ---------- 服务层：Spring Boot ----------
+  backend:
+    build: ./smart-wms-backend
+    image: smart-wms/backend:latest
+    container_name: smart-wms-backend
+    restart: unless-stopped
+    profiles: ["app"]
+    ports:
+      - "8080:8080"
+    environment:
+      TZ: Asia/Shanghai
+      SPRING_PROFILES_ACTIVE: ${AI_PROFILE:-cloud}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      # 对话模型：AI_PROFILE=cloud 时读取 DEEPSEEK_API_KEY；=ollama 时访问宿主机 Ollama
+      SPRING_AI_OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      # 发货后回调 OMS 的地址；留空则不回调
+      WMS_OMS_CALLBACK_URL: ${WMS_OMS_CALLBACK_URL:-}
+      # 顺丰下单沙箱账号；留空时生成模拟运单号
+      SF_PARTNER_ID: ${SF_PARTNER_ID:-}
+      SF_KEY: ${SF_KEY:-}
+      # Redis / RabbitMQ：置 true 且对应服务已启动时才启用，故障时自动降级
+      REDIS_HOST: redis
+      RABBITMQ_HOST: rabbitmq
+      WMS_MQ_ENABLED: ${WMS_MQ_ENABLED:-false}
+    # 容器内访问宿主机 Ollama（AI_PROFILE=ollama 时）需要解析 host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # ---------- 接入层 + 展现层：Nginx 托管前端并反代后端 ----------
+  web:
+    build:
+      context: .
+      dockerfile: smart-wms-frontend/Dockerfile
+    image: smart-wms/web:latest
+    container_name: smart-wms-web
+    restart: unless-stopped
+    profiles: ["app"]
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+  # ---------- 数据层：Redis（P4/P5：看板缓存 / 自实现的分布式锁）----------
+  redis:
+    image: redis:7-alpine
+    container_name: smart-wms-redis
+    restart: unless-stopped
+    profiles: ["cache"]
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - wms-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ---------- 服务层：RabbitMQ（P4/P5：站内通知异步落库）----------
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: smart-wms-rabbitmq
+    restart: unless-stopped
+    profiles: ["mq"]
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-wms}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-wms123}
+    volumes:
+      - wms-rabbit-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
 
 volumes:
   wms-mysql-data:
-  # wms-redis-data:
+  wms-redis-data:
+  wms-rabbit-data:
