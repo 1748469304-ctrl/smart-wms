@@ -1,4 +1,4 @@
-# 智能仓储管理系统 AI星辰WMS（毕业设计）
+# 智能仓储管理系统 AI星辰WMS
 
 面向实体仓储的 B/S 架构智能仓储管理网站，覆盖「主档 → 入库 → 库存 → 出库」核心业务闭环，
 并落地一个基于 **Spring AI 函数调用** 的智能助手：用自然语言提问即可查询真实库存、推荐上架库位、规划拣货路线、分析周转率，数字由工具实时查库、禁止模型编造。
@@ -37,7 +37,7 @@
 ## 目录结构
 
 ```
-毕业设计项目/
+智能仓储系统/
 ├── smart-wms-backend/     # Spring Boot 后端（含 sql/schema.sql、data.sql、upgrade_20261029.sql、Dockerfile）
 ├── smart-wms-frontend/    # Vue3 + AntDV 前端（含 Dockerfile）
 ├── deploy/nginx.conf         # 接入层：静态托管 + /api 反向代理 + SSE 长连接配置

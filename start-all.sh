@@ -12,8 +12,9 @@
 
 set -u
 
-BACKEND_DIR="$HOME/Desktop/毕业设计项目/smart-wms-backend"
-FRONTEND_DIR="$HOME/Desktop/毕业设计项目/smart-wms-frontend"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BACKEND_DIR="$SCRIPT_DIR/smart-wms-backend"
+FRONTEND_DIR="$SCRIPT_DIR/smart-wms-frontend"
 KEY_FILE="$HOME/.wms_deepseek_key"
 BACKEND_LOG="/tmp/smart-wms.log"
 FRONTEND_LOG="/tmp/smart-wms-frontend.log"
